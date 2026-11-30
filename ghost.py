@@ -26,7 +26,7 @@ class Ghost(Agent):
             self.direction = self.pacman_direction()
             
             # If the Ghost has not spotted pacman, it picks a random direction
-            if not self.direction:                  
+            if -1 == self.direction:                  
                 self.direction = self.select_random_heading()                           
         else: 
             # Ghost returning to start location after having eaten a pacman.
@@ -64,7 +64,7 @@ class Ghost(Agent):
                 if spotted: # spotted pacman, so head towards pacman
                     return self.location_heading(pacman.get_pose())
         # no pacmen can be seen
-        return None
+        return -1
 
 
     def location_heading(self, location):
@@ -100,7 +100,7 @@ class Ghost(Agent):
     Main prompt: write a BFS search for ghost returning home method. - no follow up prompts
     Checked against:
     
-    Harmann, H. (2026), Search (Lecture), Artificial Intelligence CMP2020-2627, University of Lincoln, 7th Oct.
+Harmann, H. (2026), Search (Lecture), Artificial Intelligence CMP2020-2627, University of Lincoln, 7th Oct.
     
     John DeNero, Dan Klein, Pieter Abbeel, and others (n.d.). Projects. [online] CS 188 Summer 2023. Available at: https://inst.eecs.berkeley.edu/~cs188/su23/projects/ [Accessed 25 Nov. 2026].
     """

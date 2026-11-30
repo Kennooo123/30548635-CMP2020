@@ -20,7 +20,7 @@ class Agent(ABC):
       
     @abstractmethod
     def find_next_heading(self):
-        """ Sets self.direction to the direction the agent should move in"""
+        """ Sets self.direction to the direction the agent should move in""" 
         pass
 
     @abstractmethod
