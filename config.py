@@ -12,6 +12,7 @@ class Mode(Enum):
 class SearchMethod(Enum):
     BFS = 0     # breadth-first search added.
     DFS = 1     # depth-first search added.
+    UNIFORM = 2     # uniform cost search added.
     
 LOOP_DELAY = 500 # reduce this to speed-up the game. (Is in milliseconds)
 
