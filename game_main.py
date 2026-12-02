@@ -34,7 +34,8 @@ class Game():
         
         # setup ghosts
         for i in range(config.NUMBER_OF_GHOSTS):
-            ghost = Ghost(self.world, self.world.get_random_unoccupied_tb_edge_pose())
+            method = config.GHOST_SEARCH_METHODS[i % len(config.GHOST_SEARCH_METHODS)]
+            ghost = Ghost(self.world, self.world.get_random_unoccupied_tb_edge_pose(), search_method=method)    # applies search method to ghost.
             self.world.add_ghost(ghost)
         
         # show initial world state
