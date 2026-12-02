@@ -10,7 +10,8 @@ class Mode(Enum):
 
 # class for search methods that can be used by ghosts returning.
 class SearchMethod(Enum):
-    BFS = 0     # breadth-first search.
+    BFS = 0     # breadth-first search added.
+    DFS = 1     # depth-first search added.
     
 LOOP_DELAY = 500 # reduce this to speed-up the game. (Is in milliseconds)
 
@@ -25,6 +26,7 @@ NUMBER_OF_PELLETS = 50
 
 NUMBER_OF_GHOSTS = 7
 
+# insert search method.
 GHOST_SEARCH_METHODS = [SearchMethod.BFS]   # calls search method.
 
 LEVEL = 1 

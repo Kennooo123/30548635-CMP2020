@@ -104,11 +104,14 @@ class Ghost(Agent):
     Main prompt: write a BFS search for ghost returning home method
     Follow-up prompt: 1. modify this so that it can accomodate for dfs, uniform, greedy and a* in the future, but leave it as BFS for now.
                       2. Modify find_path so the cell it checks next depends on search_method attribute from config.py
+                      3. Add  DFS to find_path, and make it so that it can be chosen in config.py
     Checked against:
     
     Harmann, H. (2026), Search (Lecture), Artificial Intelligence CMP2020-2627, University of Lincoln, 7th Oct.
     
     John DeNero, Dan Klein, Pieter Abbeel, and others (n.d.). Projects. [online] CS 188 Summer 2023. Available at: https://inst.eecs.berkeley.edu/~cs188/su23/projects/ [Accessed 25 Nov. 2026].
+    
+    (return_home_direction() and find_path() were both generated as one.)
     """
     
     def return_home_direction(self):
@@ -127,43 +130,50 @@ class Ghost(Agent):
             return self.direction
         return self.plan.pop(0)                      # take the next step off the plan
 
-
+    # 3. modified find_path now includes DFS.
     def find_path(self, start, goal):
-        """ Breadth-first search for the shortest route from start to goal, avoiding walls.
+        """ Searches for a route from start to goal, avoiding walls. The search method
+            (set in config.py) decides which waiting cell is checked next.
             start and goal are (x, y) tuples.
             Returns the whole route as a list of Directions ([] if already there),
             or None if there is no route.
         """
         if start == goal:
             return []
+        # Each waiting entry is (cell, cell we came from, direction taken to get here).
+        frontier = deque([(start, None, None)])
+        checked = {}                  # cells already checked: cell -> (previous cell, direction)
 
-        queue = deque([start])        # first in, first out: nearest cells are checked first
-        came_from = {start: None}     # cell -> (previous cell, direction taken). Also the visited list.
-
-        while queue:
-            # 2. Which waiting cell is checked next depends on the search method chosen in config.py
+        while frontier:
+           # 2. Which waiting cell is checked next depends on the search method chosen in config.py
             if self.search_method == SearchMethod.BFS:
-                current = queue.popleft()         # oldest cell first
+                cell, previous, direction = frontier.popleft()   # oldest first: spreads out evenly
+            elif self.search_method == SearchMethod.DFS:
+                cell, previous, direction = frontier.pop()       # newest first: follows one route as far as it goes
             else:
                 raise ValueError("Search method not implemented in Ghost.find_path: " + str(self.search_method))
-            if current == goal:
+
+            if cell in checked:       # an earlier route already reached this cell
+                continue
+            checked[cell] = None if previous is None else (previous, direction)
+
+            if cell == goal:
                 break
-            current_pose = Pose(current[0], current[1])
-            for direction in self.world.get_actions(current_pose):
-                new_pose = self.world.get_successor_state(current_pose, direction)
+
+            cell_pose = Pose(cell[0], cell[1])
+            for action in self.world.get_actions(cell_pose):
+                new_pose = self.world.get_successor_state(cell_pose, action)
                 neighbour = (new_pose.x, new_pose.y)
-                if neighbour not in came_from:
-                    came_from[neighbour] = (current, direction)
-                    queue.append(neighbour)
+                if neighbour not in checked:
+                    frontier.append((neighbour, cell, action))
 
-        if goal not in came_from:
+        if goal not in checked:
             return None
-
         # Walk backwards from the goal to the start collecting directions, then flip the list.
         path = []
         cell = goal
-        while came_from[cell] is not None:
-            previous_cell, direction = came_from[cell]
+        while checked[cell] is not None:
+            previous_cell, direction = checked[cell]
             path.append(direction)
             cell = previous_cell
         path.reverse()
