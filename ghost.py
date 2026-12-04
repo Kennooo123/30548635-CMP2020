@@ -107,6 +107,7 @@ class Ghost(Agent):
                       3. Add DFS to find_path, and make it so that it can be chosen in config.py (overwritten)
                       4. Modify find_path so that it tracks the cost of each route, and returns the cheapest route if uniform cost search is selected in config.py
                       5. Add a manhattan distance helper and implement greedy.
+                      6. implement A* search method.
     Checked against:
     
     Harman, H. (2026), Search (Lecture), Artificial Intelligence CMP2020-2627, University of Lincoln, 7th Oct.
@@ -115,6 +116,7 @@ class Ghost(Agent):
     
     (Main: return_home_direction() and find_path() were both generated as one.)
     (4. step_cost and pick_next newly generated, but are part of follow-up prompt 4.)
+    (5. estimated_distance manhattan method newly added, but is part of follow-up prompt 5.)
     """
     
     def return_home_direction(self):
@@ -164,10 +166,15 @@ class Ghost(Agent):
             frontier.remove(cheapest)
             return cheapest
         elif self.search_method == SearchMethod.GREEDY:
-            #
+            # closest to the goal first, ignoring the cost so far (if tied, the oldest entry wins)
             closest = min(frontier, key=lambda entry: self.estimated_distance(entry[0], goal))
             frontier.remove(closest)
             return closest
+        elif self.search_method == SearchMethod.A_STAR:
+            # lowest (cost so far + estimated distance to the goal) first (if tied, the oldest entry wins)
+            best = min(frontier, key=lambda entry: entry[3] + self.estimated_distance(entry[0], goal))
+            frontier.remove(best)
+            return best
         else:
             raise ValueError("Search method not implemented in Ghost.pick_next: " + str(self.search_method))
     
