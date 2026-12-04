@@ -65,6 +65,10 @@ class Game():
             print("Number of pacmen each ghost ate:")
             for index, ghost in enumerate(self.world.get_ghosts()):
                 print("Ghost ", index, ": ", ghost.amount_eaten)
+            #prints summary of each ghost's return trips.
+            print("Ghost return trip stats:")    
+            for index, ghost in enumerate(self.world.get_ghosts()):
+                print("Ghost ", index, "-", ghost.stats_summary())  
         else: # recursively call play() after a delay
             self.app.after(config.LOOP_DELAY, lambda: self.play())
  
