@@ -106,6 +106,7 @@ class Ghost(Agent):
                       2. Modify find_path so the cell it checks next depends on search_method attribute from config.py (overwritten)
                       3. Add DFS to find_path, and make it so that it can be chosen in config.py (overwritten)
                       4. Modify find_path so that it tracks the cost of each route, and returns the cheapest route if uniform cost search is selected in config.py
+                      5. Add a manhattan distance helper and implement greedy.
     Checked against:
     
     Harman, H. (2026), Search (Lecture), Artificial Intelligence CMP2020-2627, University of Lincoln, 7th Oct.
@@ -139,11 +140,19 @@ class Ghost(Agent):
             (e.g. cells near danger) makes the cheapest route different from the shortest.
         """
         return 1
+    # 5. manhattan distance for greedy.
+    def estimated_distance(self, cell, goal):
+        """ A quick estimate of how far a cell is from the goal: the number of steps along
+            the grid (across plus up/down), ignoring walls. It is only a guess because
+            walls can make the real route longer.
+        """
+        return abs(cell[0] - goal[0]) + abs(cell[1] - goal[1])
 
     # 4. BFS and DFS selection code from follow-up prompts 2 and 3 moved here.
-    def pick_next(self, frontier):
+    def pick_next(self, frontier, goal):
         """ Removes and returns the next waiting entry to check. This is where the search
             methods differ. Each waiting entry is (cell, previous cell, direction, cost so far).
+            The goal is needed by the methods that estimate the distance to it.
         """
         if self.search_method == SearchMethod.BFS:
             return frontier.popleft()      # oldest first: spreads out evenly
@@ -154,6 +163,11 @@ class Ghost(Agent):
             cheapest = min(frontier, key=lambda entry: entry[3])
             frontier.remove(cheapest)
             return cheapest
+        elif self.search_method == SearchMethod.GREEDY:
+            #
+            closest = min(frontier, key=lambda entry: self.estimated_distance(entry[0], goal))
+            frontier.remove(closest)
+            return closest
         else:
             raise ValueError("Search method not implemented in Ghost.pick_next: " + str(self.search_method))
     
@@ -174,7 +188,7 @@ class Ghost(Agent):
 
         while frontier:
             
-            cell, previous, direction, cost = self.pick_next(frontier)
+            cell, previous, direction, cost = self.pick_next(frontier, goal)
             
             if cell in checked:       # an earlier route already reached this cell
                 continue
