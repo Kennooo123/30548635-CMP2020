@@ -44,6 +44,8 @@ class Ghost(Agent):
             Otherwise returns None.
         """
         for pacman in self.world.get_pacmen():
+            if not pacman.is_visible():     # pacmen are now invisible so they cant be tracked by ghosts.
+                continue
             # If the pacman is horizontally or vertically aligned to the ghost,        
             #    check if a wall is blocking the ghost's line-of-sight.
             if pacman.get_pose().x == self.pose.x or pacman.get_pose().y == self.pose.y:
