@@ -30,7 +30,7 @@ NUMBER_OF_PELLETS = 50
 NUMBER_OF_GHOSTS = 7
 
 # insert search method.
-GHOST_SEARCH_METHODS = [SearchMethod.A_STAR]   # calls search method.
+GHOST_SEARCH_METHODS = [SearchMethod.BFS, SearchMethod.DFS, SearchMethod.UNIFORM, SearchMethod.GREEDY, SearchMethod.A_STAR]   # calls search method.
 
 LEVEL = 1 
 

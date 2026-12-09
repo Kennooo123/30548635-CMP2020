@@ -6,8 +6,8 @@ Contains the Ghost class
 import random
 from pose import Direction, Pose
 from agent import Agent
-from collections import deque   # imported double-ended queue data structure for BFS implementation.
-from config import SearchMethod # imports seach methods class.
+from collections import deque   # imports waiting list.
+from config import SearchMethod # imports ghost search methods.
 
 class Ghost(Agent):
     """ Class to represent the Ghost agents """
@@ -19,7 +19,7 @@ class Ghost(Agent):
         self.search_method = search_method  # which method ghost will use to return.
         self.trips = 0              # number of return trips planned
         #stats for returning trips shown at the end of the game.
-        self.cells_checked = 0      # cells the BFS looked at, over all trips
+        self.cells_checked = 0      # cells the search method checked over all trips.
         self.path_length_total = 0  # total length of all planned routes
         self.ticks_returning = 0    # ticks spent walking home
     def find_next_heading(self):
@@ -36,12 +36,12 @@ class Ghost(Agent):
         else: 
             # Ghost returning to start location after having eaten a pacman.
             self.ticks_returning += 1       # counts ticks returning.
-            self.direction = self.return_home_direction()       # when returning home, ghost now calls new BFS method to find optimal route home without clipping.
+            self.direction = self.return_home_direction()      # follows the plan to return to start.
                         
             
     def pacman_direction(self):
         """ Return the direction of a pacman if a pacman is within the ghost's line-of-sight.
-            Otherwise returns None.
+            Otherwise returns -1.
         """
         for pacman in self.world.get_pacmen():
             if not pacman.is_visible():     # pacmen are now invisible so they cant be tracked by ghosts.
@@ -115,15 +115,19 @@ class Ghost(Agent):
                       4. Modify find_path so that it tracks the cost of each route, and returns the cheapest route if uniform cost search is selected in config.py
                       5. Add a manhattan distance helper and implement greedy.
                       6. implement A* search method.
+                      7. refactor pick_next() to remove duplicated code.
     Checked against:
     
     Harman, H. (2026), Search (Lecture), Artificial Intelligence CMP2020-2627, University of Lincoln, 7th Oct.
     
     John DeNero, Dan Klein, Pieter Abbeel, and others (n.d.). Projects. [online] CS 188 Summer 2023. Available at: https://inst.eecs.berkeley.edu/~cs188/su23/projects/ [Accessed 25 Nov. 2026].
     
+    Notes:
+    
     (Main: return_home_direction() and find_path() were both generated as one.)
     (4. step_cost and pick_next newly generated, but are part of follow-up prompt 4.)
     (5. estimated_distance manhattan method newly added, but is part of follow-up prompt 5.)
+    (7. pick_next() split into priority().)
     """
     
     def return_home_direction(self):
@@ -139,19 +143,19 @@ class Ghost(Agent):
                 return self.select_random_heading()
             self.plan = path
             self.trips += 1
-            self.path_length_total += len(path)     # adds one trip to route length.
+            self.path_length_total += len(path)     # adds route length to total.
         if not self.plan:                            # already home, nothing to do
             return self.direction
         return self.plan.pop(0)                      # take the next step off the plan
     
-    # 4. new step_cost method sets the cost of each step.
+    # 4. new step_cost method sets the cost of each step to 1 for now.
     def step_cost(self, cell):
         """ The cost of moving onto a cell. Every step costs 1 for now, so uniform cost
             search finds the same routes as BFS. Giving some cells a higher cost
             (e.g. cells near danger) makes the cheapest route different from the shortest.
         """
         return 1
-    # 5. manhattan distance for greedy.
+    # 5. manhattan distance for greedy and A*.
     def estimated_distance(self, cell, goal):
         """ A quick estimate of how far a cell is from the goal: the number of steps along
             the grid (across plus up/down), ignoring walls. It is only a guess because
@@ -159,29 +163,35 @@ class Ghost(Agent):
         """
         return abs(cell[0] - goal[0]) + abs(cell[1] - goal[1])
 
+    # 7. scores waiting entry for uniform, greedy and A* so pick_next can share one "lowest score first" block between them instead of repeating.
+    
+    def priority(self, entry, goal):
+        """ The score of a waiting entry, for the methods that choose by score: the entry
+            with the lowest score is checked next. Each entry is (cell, previous cell,
+            direction, cost so far).
+        """
+        cost_so_far = entry[3]
+        estimate = self.estimated_distance(entry[0], goal)
+        if self.search_method == SearchMethod.UNIFORM:
+            return cost_so_far                # the cheapest route so far
+        elif self.search_method == SearchMethod.GREEDY:
+            return estimate                   # the cell that looks closest to the goal
+        else:                                 # A*: both together
+            return cost_so_far + estimate
+        
     # 4. BFS and DFS selection code from follow-up prompts 2 and 3 moved here.
+    
     def pick_next(self, frontier, goal):
         """ Removes and returns the next waiting entry to check. This is where the search
-            methods differ. Each waiting entry is (cell, previous cell, direction, cost so far).
-            The goal is needed by the methods that estimate the distance to it.
+            methods differ.
         """
         if self.search_method == SearchMethod.BFS:
             return frontier.popleft()      # oldest first: spreads out evenly
         elif self.search_method == SearchMethod.DFS:
             return frontier.pop()          # newest first: follows one route as far as it goes
-        elif self.search_method == SearchMethod.UNIFORM:
-            # cheapest so far first (if costs tie, the oldest entry wins)
-            cheapest = min(frontier, key=lambda entry: entry[3])
-            frontier.remove(cheapest)
-            return cheapest
-        elif self.search_method == SearchMethod.GREEDY:
-            # closest to the goal first, ignoring the cost so far (if tied, the oldest entry wins)
-            closest = min(frontier, key=lambda entry: self.estimated_distance(entry[0], goal))
-            frontier.remove(closest)
-            return closest
-        elif self.search_method == SearchMethod.A_STAR:
-            # lowest (cost so far + estimated distance to the goal) first (if tied, the oldest entry wins)
-            best = min(frontier, key=lambda entry: entry[3] + self.estimated_distance(entry[0], goal))
+        elif self.search_method in (SearchMethod.UNIFORM, SearchMethod.GREEDY, SearchMethod.A_STAR):
+            # lowest score first (if tied, the oldest entry wins)
+            best = min(frontier, key=lambda entry: self.priority(entry, goal))
             frontier.remove(best)
             return best
         else:
@@ -198,7 +208,7 @@ class Ghost(Agent):
         """
         if start == goal:
             return []
-        # Each waiting entry is (cell, cell we came from, direction taken to get here).
+        # Each waiting entry is (cell, cell we came from, direction taken to get here, cost so far).
         frontier = deque([(start, None, None, 0)])  # cost so far (0)
         checked = {}                  # cells already checked: cell -> (previous cell, direction)
 
@@ -231,13 +241,15 @@ class Ghost(Agent):
             cell = previous_cell
         path.reverse()
         return path
-        """
-        Generated by Anthropic Claude - Sonnet 5.5 , December 4th.
-            Main prompt: Create a method to return a summary of the ghost's return trips afterr the game ends.
-            Follow-up prompt: No follow up prompts.
-            Checked against:
-            W3schools.com. (2025). W3Schools.Com. [online] Available at: https://www.w3schools.com/python/python_class_methods.asp [Accessed 4 Dec. 2026].
-        """
+    
+    """
+    Generated by Anthropic Claude - Sonnet 5.5 , December 4th.
+    Main prompt: Create a method to return a summary of the ghost's return trips afterr the game ends.
+    Follow-up prompt: No follow up prompts.
+    Checked against:
+    W3schools.com. (2025). W3Schools.Com. [online] Available at: https://www.w3schools.com/python/python_class_methods.asp [Accessed 4 Dec. 2026].
+    """
+    
     def stats_summary(self):
         """ A one-line summary of this ghost's return trips, for the game-over printout. """
         if self.trips == 0:
