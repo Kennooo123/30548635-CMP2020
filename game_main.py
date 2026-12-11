@@ -70,6 +70,10 @@ class Game():
             print("Ghost return trip stats:")    
             for index, ghost in enumerate(self.world.get_ghosts()):
                 print("Ghost ", index, "-", ghost.stats_summary())  
+            # prints summary of each pacmen's searches and pellets.
+            print("Pacman stats:")
+            for index, pacman in enumerate(self.world.get_pacmen()):
+                print("Pacman ", index, "-", pacman.stats_summary())
         else: # recursively call play() after a delay
             self.app.after(config.LOOP_DELAY, lambda: self.play())
  
