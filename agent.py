@@ -136,7 +136,7 @@ class Agent(ABC):
                 continue
             checked[cell] = None if previous is None else (previous, direction)
             self.cells_checked += 1     # counts cells checked.
-            if cell == goals:
+            if cell in goals:
                 reached = cell
                 break
 
