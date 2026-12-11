@@ -2,8 +2,8 @@
 
 Contains the Pacman class
 """
-
-from config import Mode, MAX_LIVES, SearchMethod, PACMEN_AVOID_GHOSTS, DANGER_RADIUS, DANGER_COST
+import config
+from config import Mode, MAX_LIVES, SearchMethod
 from agent import Agent
 
 
@@ -68,7 +68,7 @@ class Pacman(Agent):
         pellets = [(pellet.x, pellet.y) for pellet in self.world.get_pellets()]
         if not pellets:     # the last pellet was eaten earlier this tick, before game over is checked.
             return self.select_random_heading()
-        ghost_close = PACMEN_AVOID_GHOSTS and self.danger_near((self.pose.x, self.pose.y), DANGER_RADIUS + 1)
+        ghost_close = config.PACMEN_AVOID_GHOSTS and self.danger_near((self.pose.x, self.pose.y), config.DANGER_RADIUS + 1)
         if not self.plan or self.target not in pellets or ghost_close:     # replan when a ghost is close, as the costs have changed.
             path = self.find_path((self.pose.x, self.pose.y), pellets)
             if not path:        # no pellet can be reached, so fall back to a random heading.
@@ -126,8 +126,8 @@ class Pacman(Agent):
         """ Cost of stepping into a cell. When avoiding ghosts, cells near a visible ghost cost more,
             so uniform cost and A* route around them. Every cost stays at least 1 so A* stays correct.
         """
-        if PACMEN_AVOID_GHOSTS and self.danger_near(cell, DANGER_RADIUS):
-            return DANGER_COST
+        if config.PACMEN_AVOID_GHOSTS and self.danger_near(cell, config.DANGER_RADIUS):
+            return config.DANGER_COST
         return super().step_cost(cell)      # the normal cost from Agent.
            
     # End of Pacman class
