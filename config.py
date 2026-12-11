@@ -36,6 +36,10 @@ GHOST_SEARCH_METHODS = [SearchMethod.BFS, SearchMethod.DFS, SearchMethod.UNIFORM
 # insert search methods for pacmen in SEARCH mode for pellet search.
 PACMEN_SEARCH_METHODS = [SearchMethod.A_STAR, SearchMethod.A_STAR]
 
+PACMEN_AVOID_GHOSTS = True # turn feature on/off.
+DANGER_RADIUS = 2   # sets cell danger radius around ghosts. 
+DANGER_COST = 10    # sets cost of stepping into dangerous cell to 10, so uniform and A* will look for a cheaper route avoiding danger.
+
 LEVEL = 1 
 
 # see map.py for the different levels. We have provided you with 2 levels (you can create more).
