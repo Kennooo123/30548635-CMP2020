@@ -22,7 +22,7 @@ LOOP_DELAY = 500 # reduce this to speed-up the game. (Is in milliseconds)
 # The code we have provided, creates two pacmen. Both of them select RANDOM headings.
 # The length of the PACMEN_MODES array determines how many pacmen are created (and the content controls what mode the pacmen are in).
 # You will want to change this when evaluating your approaches.
-PACMEN_MODES = [Mode.RANDOM, Mode.RANDOM] 
+PACMEN_MODES = [Mode.SEARCH, Mode.RANDOM] # switch modes for pacmen
 
 MAX_LIVES = 3
 
@@ -36,7 +36,7 @@ GHOST_SEARCH_METHODS = [SearchMethod.BFS, SearchMethod.DFS, SearchMethod.UNIFORM
 # insert search methods for pacmen in SEARCH mode for pellet search.
 PACMEN_SEARCH_METHODS = [SearchMethod.BFS]
 
-LEVEL = 1 
+LEVEL = 0 
 
 # see map.py for the different levels. We have provided you with 2 levels (you can create more).
 if LEVEL == 0:
