@@ -6,6 +6,7 @@ from enum import Enum
 
 class Mode(Enum):
     RANDOM = 0,
+    SEARCH = 1,
      # Add more options here
 
 # class for search methods that can be used by ghosts returning.
@@ -29,8 +30,11 @@ NUMBER_OF_PELLETS = 50
 
 NUMBER_OF_GHOSTS = 7
 
-# insert search method.
+# insert search method for ghosts returning to start.
 GHOST_SEARCH_METHODS = [SearchMethod.BFS, SearchMethod.DFS, SearchMethod.UNIFORM, SearchMethod.GREEDY, SearchMethod.A_STAR]   # calls search method.
+
+# insert search methods for pacmen in SEARCH mode for pellet search.
+PACMEN_SEARCH_METHODS = [SearchMethod.BFS]
 
 LEVEL = 1 
 

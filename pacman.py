@@ -3,18 +3,17 @@
 Contains the Pacman class
 """
 
-from config import Mode, MAX_LIVES
+from config import Mode, MAX_LIVES, SearchMethod
 from agent import Agent
 
 
 class Pacman(Agent):
     """ Class to represent the Pacman agent """
     
-    def __init__(self, world, pose, direction, mode):
-        super().__init__(world, pose, direction)
-        
+    def __init__(self, world, pose, direction, mode, search_method=SearchMethod.BFS):
+        super().__init__(world, pose, direction, search_method)
+        self.target = None  # target pellet
         self.mode = mode
-        
         self.lives = MAX_LIVES 
 
     def find_next_heading(self):   

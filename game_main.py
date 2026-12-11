@@ -23,8 +23,9 @@ class Game():
         self.app = Display(self, self.world)
         
         # setup pacmen
-        for mode in config.PACMEN_MODES:
-            pacman = Pacman(self.world, self.world.get_random_unoccupied_lr_edge_pose(), Direction.RIGHT, mode)
+        for i, mode in enumerate(config.PACMEN_MODES):
+            method = config.PACMEN_SEARCH_METHODS[i % len(config.PACMEN_SEARCH_METHODS)]
+            pacman = Pacman(self.world, self.world.get_random_unoccupied_lr_edge_pose(), Direction.RIGHT, mode, method)     # apply search method to pacman.
             self.world.add_pacman(pacman)
         
         # setup pellets
