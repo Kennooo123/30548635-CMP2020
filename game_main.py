@@ -4,7 +4,7 @@
 #
 # Written by: Helen Harman
 """
-from setup_menu import SetupMenu
+from setup_menu import choose_settings, show_settings
 import random
 
 from pose import Direction
@@ -13,7 +13,6 @@ from pacman import Pacman
 from ghost import Ghost
 from environment import Display
 import config
-
 
 class Game():
     """ Class to control the game """
@@ -87,9 +86,10 @@ class Game():
 # MAIN 
 
 if __name__ == "__main__":
-    if SetupMenu().run():       # the game starts only if Start was pressed.
-        game = Game()
-        game.start_game()
+    choose_settings()
+    show_settings()     # run setup before starting.
+    game = Game()
+    game.start_game()
     
 # EOF
 #============================================

@@ -1,84 +1,149 @@
-""" setup_menu.py
-    A Tkinter window shown before the game starts, for choosing the game settings.
-    Pressing Start writes the choices into config, which the game reads when it is created.
+"""setup_menu.py
+
+contains the terminal menu that allows config settings to be changed
+
 """
-import tkinter as tk
+
 import config
 from config import Mode, SearchMethod
 
-MAP_SIZES = {0: (25, 10), 1: (30, 20)}          # level: (columns, rows), matching config.py.
-METHOD_NAMES = [method.name for method in SearchMethod]
-MAX_PACMEN = 6                                   # the most pacmen that fit on the scoreboard.
+def choose_settings(): 
+    """ Allows a user to change to config settings"""
+    methods = [SearchMethod.BFS, SearchMethod.DFS, SearchMethod.UNIFORM, SearchMethod.GREEDY, SearchMethod.A_STAR]
+    method_menu = "1. BFS\n2. DFS\n3. UNIFORM\n4. GREEDY\n5. A_STAR"
+    print("==Game Setup==")
+    
+    # map selection
+    while True:
+        print("Map:\n1. 25x10\n2. 30x20")
+        choice = input()
+        if choice == "1":
+            config.LEVEL = 0
+            config.NUMBER_OF_COLUMNS, config.NUMBER_OF_ROWS = 25, 10
+            break
+        elif choice == "2":
+            config.LEVEL = 1
+            config.NUMBER_OF_COLUMNS, config.NUMBER_OF_ROWS = 30, 20
+            break
+        else:
+            print("invalid selection")
+    
+    # number of pellets.
+    while True:
+        print("Number of pellets (1-100):")
+        choice = input()
+        if choice.isdigit() and 1 <= int(choice) <= 100:
+            config.NUMBER_OF_PELLETS = int(choice)
+            break
+        else:
+            print("invalid selection")
+    
+    # ghosts (amount).
+    while True:
+        print("Number of ghosts (1-10):")
+        choice = input()
+        if choice.isdigit() and 1 <= int(choice) <= 10:
+            config.NUMBER_OF_GHOSTS = int(choice)
+            break
+        else:
+            print("invalid selection")
+    
+    # ghosts (search).
+    while True:
+        print("Ghost search:\n" + method_menu + "\n6. MIXED")
+        choice = input()
+        if choice.isdigit() and int(choice) == 6:
+            config.GHOST_SEARCH_METHODS = methods
+            break
+        elif choice.isdigit() and 1 <= int(choice) <= 5:
+            config.GHOST_SEARCH_METHODS = [methods[int(choice) - 1]]
+            break
+        else:
+            print("invalid selection")
+                    
+    # pacmen (amount).
+    while True:
+        print("Number of pacmen (1-6):")
+        choice = input()
+        if choice.isdigit() and 1 <= int(choice) <= 6:
+            pacmen = int(choice)
+            break
+        else:
+            print("invalid selection")        
+    config.PACMEN_MODES = []
+    config.PACMEN_SEARCH_METHODS = []
+    
+    # pacman (mode)
+    for i in range(pacmen):
+        while True:
+            print("Pacman", i+1, "mode:\n1. Search\n2. Random")
+            choice = input()
+            if choice == "1" or choice == "2":
+                break
+            else:
+                print("invalid selection")
+    
+        # pacman (search)
+        if choice == "1":
+            while True:
+                print("Pacman", i+1, "search:\n" + method_menu)
+                choice = input()
+                if choice.isdigit() and 1 <= int(choice) <= 5:
+                    break
+                else:
+                    print("invalid selection")
+            config.PACMEN_MODES.append(Mode.SEARCH)
+            config.PACMEN_SEARCH_METHODS.append(methods[int(choice) - 1])
+        
+        # pacmen (random)
+        else:
+            config.PACMEN_MODES.append(Mode.RANDOM)
+            config.PACMEN_SEARCH_METHODS.append(None)
 
+    # ghost avoidance, where applicable only.
+    can_avoid = False
+    for i in range(len(config.PACMEN_MODES)):
+        if config.PACMEN_MODES[i] == Mode.SEARCH and config.PACMEN_SEARCH_METHODS[i] in (SearchMethod.UNIFORM, SearchMethod.A_STAR):
+            can_avoid = True
+    if can_avoid:
+        while True:
+            print("Pacmen avoid ghosts:\n(only works with A* and Uniform Cost searches)\n1. Yes\n2. No")
+            choice = input()
+            if choice == "1" or choice == "2":
+                break
+            else:
+                print("invalid selection")
+        config.PACMEN_AVOID_GHOSTS = (choice == "1")
+    else:
+        config.PACMEN_AVOID_GHOSTS = False
+    
+    # pacmen lives.
+    while True:
+        print("Number of lives (1-10):")
+        choice = input()
+        if choice.isdigit() and 1 <= int(choice) <= 10:
+            config.MAX_LIVES = int(choice)
+            break
+        else:
+            print("invalid selection")
 
-class SetupMenu:
-    def __init__(self):
-        self.root = tk.Tk()
-        self.root.title("Pacman setup")
-        self.started = False        # becomes True when Start is pressed.
-
-        # map selection.
-        tk.Label(self.root, text="Map").grid(row=0, column=0, sticky="w", padx=5, pady=2)
-        self.level = tk.IntVar(value=config.LEVEL)
-        tk.OptionMenu(self.root, self.level, *MAP_SIZES).grid(row=0, column=1, sticky="w")
-
-        # number of ghosts.
-        tk.Label(self.root, text="Number of ghosts").grid(row=1, column=0, sticky="w", padx=5, pady=2)
-        self.ghost_count = tk.IntVar(value=config.NUMBER_OF_GHOSTS)
-        tk.Spinbox(self.root, from_=1, to=10, textvariable=self.ghost_count, width=5, state="readonly").grid(row=1, column=1, sticky="w")
-
-        # ghost search selection: MIXED cycles through every method, as in config.py.
-        tk.Label(self.root, text="Ghost search").grid(row=2, column=0, sticky="w", padx=5, pady=2)
-        self.ghost_method = tk.StringVar(value="MIXED")
-        tk.OptionMenu(self.root, self.ghost_method, "MIXED", *METHOD_NAMES).grid(row=2, column=1, sticky="w")
-
-        # pacmen mode and search selection: OFF leaves that pacman out.
-        self.pacmen = []
-        for i in range(MAX_PACMEN):
-            row = 3 + i
-            in_config = i < len(config.PACMEN_MODES)
-            mode = tk.StringVar(value=config.PACMEN_MODES[i].name if in_config else "OFF")
-            method = tk.StringVar(value=config.PACMEN_SEARCH_METHODS[i % len(config.PACMEN_SEARCH_METHODS)].name)
-            tk.Label(self.root, text="Pacman " + str(i)).grid(row=row, column=0, sticky="w", padx=5, pady=2)
-            tk.OptionMenu(self.root, mode, "SEARCH", "RANDOM", "OFF").grid(row=row, column=1, sticky="w")
-            tk.OptionMenu(self.root, method, *METHOD_NAMES).grid(row=row, column=2, sticky="w")
-            self.pacmen.append((mode, method))
-
-        # pacmen ghost avoidance on/off.
-        self.avoid = tk.BooleanVar(value=config.PACMEN_AVOID_GHOSTS)
-        tk.Checkbutton(self.root, text="Pacmen avoid ghosts", variable=self.avoid).grid(row=9, column=0, columnspan=3, sticky="w", padx=5)
-
-        self.message = tk.Label(self.root, text="", fg="red")       # shows a problem with the choices.
-        self.message.grid(row=10, column=0, columnspan=3)
-        tk.Button(self.root, text="Start", command=self.start).grid(row=11, column=0, columnspan=3, pady=5)
-
-
-    def start(self):
-        """ Writes the chosen settings into config and closes the window. """
-        modes, methods = [], []
-        for mode, method in self.pacmen:
-            if mode.get() != "OFF":
-                modes.append(Mode[mode.get()])
-                methods.append(SearchMethod[method.get()])
-        if not modes:       # the game needs at least one pacman.
-            self.message.config(text="Choose at least one pacman.")
-            return
-
-        config.LEVEL = self.level.get()
-        config.NUMBER_OF_COLUMNS, config.NUMBER_OF_ROWS = MAP_SIZES[config.LEVEL]
-        config.NUMBER_OF_GHOSTS = self.ghost_count.get()
-        if self.ghost_method.get() != "MIXED":
-            config.GHOST_SEARCH_METHODS = [SearchMethod[self.ghost_method.get()]]
-        config.PACMEN_MODES = modes
-        config.PACMEN_SEARCH_METHODS = methods      # pacman i gets methods[i].
-        config.PACMEN_AVOID_GHOSTS = self.avoid.get()
-        self.started = True
-        self.root.destroy()
-
-
-    def run(self):
-        """ Shows the window, and returns True if Start was pressed (False if it was closed). """
-        self.root.mainloop()
-        return self.started
-
-# EOF
+def show_settings():
+    """ Prints chosen settings, then waits for Enter before the game starts. """
+    print("\n==Chosen Settings==")
+    print("Map           | " + str(config.NUMBER_OF_COLUMNS) + " x " + str(config.NUMBER_OF_ROWS))
+    print("Pellets       | " + str(config.NUMBER_OF_PELLETS))
+    print("Lives         | " + str(config.MAX_LIVES))
+    print("Ghosts        | " + str(config.NUMBER_OF_GHOSTS))
+    print("Ghost search  | " + ", ".join([method.name for method in config.GHOST_SEARCH_METHODS]))
+    for i in range(len(config.PACMEN_MODES)):
+        if config.PACMEN_MODES[i] == Mode.SEARCH:
+            print("Pacman " + str(i+1) + "      | SEARCH (" + config.PACMEN_SEARCH_METHODS[i].name + ")")
+        else:
+            print("Pacman " + str(i+1) + "      | RANDOM")
+    if config.PACMEN_AVOID_GHOSTS:
+        print("Avoid ghosts  | Yes")
+    else:
+        print("Avoid ghosts  | No")
+    
+    # game waits until prompted.
+    input("\nPress enter to start...")
