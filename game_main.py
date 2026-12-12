@@ -31,6 +31,8 @@ class Game():
         # setup pellets
         for i in range(config.NUMBER_OF_PELLETS):
             pellet = self.world.get_random_unoccupied_pose()
+            while pellet in self.world.get_pellets():
+                pellet = self.world.get_random_unoccupied_pose()    # place again if occupied.
             self.world.add_pellet(pellet)
         
         # setup ghosts
