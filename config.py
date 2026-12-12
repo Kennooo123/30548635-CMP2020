@@ -7,7 +7,6 @@ from enum import Enum
 class Mode(Enum):
     RANDOM = 0,
     SEARCH = 1,
-     # Add more options here
 
 # class for search methods that can be used by ghosts returning.
 class SearchMethod(Enum):
@@ -19,9 +18,6 @@ class SearchMethod(Enum):
 
 LOOP_DELAY = 500 # reduce this to speed-up the game. (Is in milliseconds)
 
-# The code we have provided, creates two pacmen. Both of them select RANDOM headings.
-# The length of the PACMEN_MODES array determines how many pacmen are created (and the content controls what mode the pacmen are in).
-# You will want to change this when evaluating your approaches.
 PACMEN_MODES = [Mode.SEARCH, Mode.SEARCH] # switch modes for pacmen
 
 MAX_LIVES = 3

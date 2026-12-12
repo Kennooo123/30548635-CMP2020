@@ -4,9 +4,8 @@ Contains the Pacman class
 """
 
 import config
-from config import Mode, MAX_LIVES, SearchMethod
+from config import Mode, SearchMethod
 from agent import Agent
-
 
 class Pacman(Agent):
     """ Class to represent the Pacman agent """
@@ -17,7 +16,7 @@ class Pacman(Agent):
         self.plans = 0  # planned routes
         self.path_length_total = 0  #total steps across all plans
         self.mode = mode
-        self.lives = MAX_LIVES 
+        self.lives = config.MAX_LIVES 
 
     def find_next_heading(self):   
         """ Sets the direction the pacman should head in """
@@ -30,8 +29,8 @@ class Pacman(Agent):
             self.direction = self.pellet_direction()     # follows planned route to nearest pellet.
            
     def move_forward(self):
-        """ Moves pacman forwards by cell, while alive.
-            dead pacman don't move.
+        """ Moves pacman forwards by one cell, while alive.
+            Dead pacman don't move.
         """
         if self.is_alive():
             super().move_forward()
@@ -63,8 +62,8 @@ class Pacman(Agent):
     """
     def pellet_direction(self):
         """ Returns the next Direction on the way to the nearest pellet.
-            A route is planned when there is no plan or the target pellet has been eaten,
-            then one step is taken from it each tick.
+            A route is planned when there is no plan, the target pellet has been eaten,
+            or (when avoiding ghosts) a ghost is close, then one step is taken from it each tick.
         """
         pellets = [(pellet.x, pellet.y) for pellet in self.world.get_pellets()]
         if not pellets:     # the last pellet was eaten earlier this tick, before game over is checked.
