@@ -4,7 +4,7 @@
 #
 # Written by: Helen Harman
 """
-
+from setup_menu import choose_settings, show_settings
 import random
 
 from pose import Direction
@@ -86,6 +86,8 @@ class Game():
 # MAIN 
 
 if __name__ == "__main__":
+    choose_settings()
+    show_settings()     # run setup before starting.
     game = Game()
     game.start_game()
     
