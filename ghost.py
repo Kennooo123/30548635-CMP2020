@@ -17,6 +17,7 @@ class Ghost(Agent):
         self.trips = 0              # number of return trips planned
         self.path_length_total = 0  # total length of all planned routes
         self.ticks_returning = 0    # ticks spent walking home
+        self.trip_records = []   # (start cell, route length) per trip
     def find_next_heading(self):
         """Sets the direction to ghost should head in """
         if self.visible or (self.pose == self.start_pose):                 
@@ -132,6 +133,7 @@ class Ghost(Agent):
             self.plan = path
             self.trips += 1
             self.path_length_total += len(path)     # adds route length to total.
+            self.trip_records.append((start, len(path)))
         if not self.plan:                            # already home, nothing to do
             return self.direction
         return self.plan.pop(0)                      # take the next step off the plan
@@ -144,13 +146,31 @@ class Ghost(Agent):
     """
     
     def stats_summary(self):
-        """ A one-line summary of this ghost's return trips, for the game-over printout. """
-        if self.trips == 0:
+        if not self.trip_records:
             return self.search_method.name + ": no return trips"
-        return (self.search_method.name + ": " + str(self.trips) + " trips, "
-                + str(round(self.cells_checked / self.trips, 1)) + " cells checked per trip, "
-                + str(round(self.path_length_total / self.trips, 1)) + " steps per route, "
-                + str(self.ticks_returning) + " ticks returning")
-        
+        from collections import deque
+        from pose import Pose
+        goal = (self.start_pose.x, self.start_pose.y)
+
+        # one BFS outward from home gives the shortest distance to every tile
+        dist = {goal: 0}
+        queue = deque([goal])
+        while queue:
+            cell = queue.popleft()
+            cell_pose = Pose(cell[0], cell[1])
+            for action in self.world.get_actions(cell_pose):
+                new_pose = self.world.get_successor_state(cell_pose, action)
+                n = (new_pose.x, new_pose.y)
+                if n not in dist:
+                    dist[n] = dist[cell] + 1
+                    queue.append(n)
+
+        effs = []
+        for start, length in self.trip_records:
+            effs.append(dist[start] / length if length else 1.0)
+        optimal = sum(1 for (s, l) in self.trip_records if l == dist[s])
+        return (self.search_method.name + ": " + str(len(effs)) + " trips, "
+                + "avg efficiency " + str(round(100 * sum(effs) / len(effs), 1)) + "%, "
+                + str(optimal) + "/" + str(len(effs)) + " trips optimal, ")
     # End of Ghost class
 #=====================================
